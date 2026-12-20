@@ -16,12 +16,36 @@ function iconHtml(a){
 const statusLabel = s => ({coming_soon:'Coming Soon',planned:'Planned',approved:'Available'}[s] || s);
 const catName = id => (categories.find(c=>c.id===id)||{}).name || 'App';
 
-async function api(path, opts={}) {
+async function refreshSession(){
+  if(!session?.refresh_token) return false;
+  try{
+    const r = await fetch(CFG.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+      method:'POST',
+      headers:{ apikey: CFG.supabasePublishableKey, 'Content-Type':'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    });
+    const data = await r.json().catch(()=>null);
+    if(!r.ok || !data?.access_token) return false;
+    session = data; localStorage.setItem('indus_session', JSON.stringify(data));
+    return true;
+  }catch(e){ return false; }
+}
+async function api(path, opts={}, retried=false) {
   const headers = { apikey: CFG.supabasePublishableKey, 'Content-Type':'application/json', ...(opts.headers||{}) };
   // Publishable key goes in apikey only; Authorization carries the signed-in user's token.
-  if (session?.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+  if (session?.access_token && !headers.Authorization) headers.Authorization = 'Bearer ' + session.access_token;
   const r = await fetch(CFG.supabaseUrl + path, { ...opts, headers });
   const data = await r.json().catch(()=>null);
+  if (r.status === 401 && !retried && session?.refresh_token) {
+    if (await refreshSession()) return api(path, opts, true);
+    // Session is truly over: sign out quietly and retry as a guest for public data
+    session = null; profile = null;
+    localStorage.removeItem('indus_session'); localStorage.removeItem('indus_profile');
+    if (typeof updateAccountBtn === 'function') updateAccountBtn();
+    const guestOpts = { ...opts, headers: { ...(opts.headers||{}) } };
+    delete guestOpts.headers.Authorization;
+    return api(path, guestOpts, true);
+  }
   if (!r.ok) throw new Error(data?.msg || data?.message || ('Request failed ('+r.status+')'));
   return data;
 }
