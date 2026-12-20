@@ -1,0 +1,103 @@
+// INDUS APPS Store — store UI (home, app detail, request board, library)
+const CFG = window.INDUS_CONFIG;
+const view = document.getElementById('view');
+let apps = [], categories = [], session = JSON.parse(localStorage.getItem('indus_session') || 'null');
+let activeCategory = 'all', tab = 'home';
+
+const COLORS = ['#2f7bff','#ff8a1e','#7c4dff','#00a878','#e5484d','#0ea5b7','#d97706','#4f46e5'];
+const colorFor = s => COLORS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const statusLabel = s => ({coming_soon:'Coming Soon',planned:'Planned',approved:'Available'}[s] || s);
+const catName = id => (categories.find(c=>c.id===id)||{}).name || 'App';
+
+async function api(path, opts={}) {
+  const headers = { apikey: CFG.supabasePublishableKey, 'Content-Type':'application/json', ...(opts.headers||{}) };
+  // Publishable key goes in apikey only; Authorization carries the signed-in user's token.
+  if (session?.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+  const r = await fetch(CFG.supabaseUrl + path, { ...opts, headers });
+  const data = await r.json().catch(()=>null);
+  if (!r.ok) throw new Error(data?.msg || data?.message || ('Request failed ('+r.status+')'));
+  return data;
+}
+
+function appRow(a){
+  return `<div class="row" onclick="showApp('${a.slug}')">
+    <div class="appicon" style="background:${colorFor(a.name)}">${esc(a.name[0])}</div>
+    <div><h3>${esc(a.name)}</h3>
+      <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
+      <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}${a.is_indie_spotlight?'<span class="badge">Indie Spotlight</span>':''}</div>
+    </div>
+    <button class="notify" onclick="event.stopPropagation();notifyMe('${esc(a.name)}')">${a.status==='approved'?'Install':'Notify'}</button>
+  </div>`;
+}
+
+function renderHome(){
+  const featured = apps.find(a=>a.is_featured) || apps[0];
+  const list = activeCategory==='all' ? apps : apps.filter(a=>a.category_id===activeCategory);
+  view.innerHTML = `
+    <div class="chips">
+      <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">Top charts</button>
+      ${categories.map(c=>`<button class="chip ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${esc(c.name)}</button>`).join('')}
+    </div>
+    ${featured ? `<section class="spotlight"><div class="tag">SPOTLIGHT</div>
+      <h1>${esc(featured.name)}</h1><p>${esc(featured.short_description||'')}</p>
+      <p style="margin-top:14px"><button class="notify" onclick="showApp('${featured.slug}')">View app</button></p></section>` : ''}
+    <h2>${activeCategory==='all' ? 'Suggested for you' : esc(catName(activeCategory))}</h2>
+    <div class="rows">${list.map(appRow).join('') || '<p class="state">No apps here yet.</p>'}</div>
+    <h2>Indie Spotlight</h2>
+    <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>`;
+}
+
+function showApp(slug){
+  const a = apps.find(x=>x.slug===slug); if(!a) return;
+  view.innerHTML = `
+    <button class="back" onclick="render()">← Back</button>
+    <div class="detail-head">
+      <div class="appicon" style="background:${colorFor(a.name)}">${esc(a.name[0])}</div>
+      <div><h1 style="font-size:26px">${esc(a.name)}</h1>
+      <div class="meta">${esc(a.developer_name)} · ${esc(catName(a.category_id))}</div>
+      <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
+    </div>
+    <button class="notify" style="width:100%;padding:14px" onclick="notifyMe('${esc(a.name)}')">${a.status==='approved'?'Install':'Notify me at launch'}</button>
+    <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p></div>
+    <div class="facts"><h3>App info — the honest facts</h3>
+      <p>Size: ${a.size_mb ? a.size_mb+' MB' : 'To be announced'}<br>
+      Data usage: ${esc(a.data_usage || 'To be announced')}<br>
+      Works on low-end phones: ${a.works_on_low_end===null||a.works_on_low_end===undefined ? 'To be announced' : (a.works_on_low_end?'Yes':'No')}<br>
+      Permissions: ${esc(a.permissions_info || 'Explained clearly before launch — every permission will say why it is needed.')}</p></div>`;
+  window.scrollTo(0,0);
+}
+
+async function renderRequests(){
+  view.innerHTML = '<h2>App Request Board</h2><p class="state">Loading requests…</p>';
+  try{
+    const reqs = await api('/rest/v1/app_requests?select=*,app_request_votes(count)&order=created_at.desc');
+    view.innerHTML = `<h2>App Request Board</h2>
+      <p class="state" style="padding-top:0">Ask for the app you want. The most-voted requests get built first.</p>
+      <div class="rows">${reqs.map(r=>`<div class="row"><div class="appicon" style="background:${colorFor(r.title)}">${esc(r.title[0]||'?')}</div>
+        <div><h3>${esc(r.title)}</h3><div class="meta">${esc(r.description||'')}</div>
+        <div class="badges"><span class="badge">${esc(r.status)}</span><span class="badge">${r.app_request_votes?.[0]?.count ?? 0} votes</span></div></div></div>`).join('') || '<p class="state">No requests yet. Sign in and be the first to ask.</p>'}</div>`;
+  }catch(e){ view.innerHTML = '<h2>App Request Board</h2><p class="state">Could not load requests. '+esc(e.message)+'</p>'; }
+}
+
+function renderLibrary(){
+  view.innerHTML = session
+    ? `<h2>Library</h2><p class="state">Signed in as ${esc(session.user?.email||'')}. Your wishlist and notified apps will appear here.</p>
+       <button class="iconbtn" onclick="signOut()">Sign out</button>`
+    : `<h2>Library</h2><p class="state">Sign in to keep your wishlist and launch notifications in one place.</p>
+       <button class="iconbtn primary" onclick="openAuth()">Sign in</button>`;
+}
+
+function render(){
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  if(tab==='requests') return renderRequests();
+  if(tab==='library') return renderLibrary();
+  renderHome();
+}
+function setCategory(id){ activeCategory=id; renderHome(); }
+function notifyMe(name){
+  if(!session){ openAuth(); document.getElementById('authMsg').textContent = 'Sign in first, then we will notify you when ' + name + ' launches.'; return; }
+  alert('Done. We will notify you when ' + name + ' launches.');
+}
+
+document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; if(tab==='apps'){tab='home';} render(); window.scrollTo(0,0); });

@@ -23,3 +23,16 @@ information for every app, and a first chance for small developers.
 - Sach Wala Store, Chhote Developer Ka Store, App Request Board.
 
 Owner and developer: Zoyeb (Szoyeb84).
+
+## Project structure
+
+```
+index.html            Store page shell
+assets/css/styles.css Design (dark Play Store-style theme)
+assets/js/config.js   Public Supabase connection (publishable key, RLS protected)
+assets/js/app.js      Store UI: home, app detail, request board, library
+assets/js/auth.js     One normal login; role read from the database
+db/001_schema.sql     Database tables, security (RLS) and seed data
+```
+
+Admin Panel and Team Panel will live as separate sites, as planned.
