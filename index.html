@@ -94,6 +94,7 @@ footer{max-width:1080px;margin:34px auto 0;padding:18px;color:var(--muted);font-
   <label for="password">Password</label>
   <input id="password" type="password" autocomplete="current-password" placeholder="Your password">
   <p class="msg" id="authMsg"></p>
+  <p class="msg"><a href="#" id="forgotLink" style="color:var(--blue)">Forgot password / set your password</a></p>
   <div class="actions">
     <button id="closeAuth">Close</button>
     <button id="signUpBtn">Create account</button>
@@ -231,6 +232,36 @@ async function authCall(path){
     }
   }catch(e){ msg.textContent = e.message; }
 }
+document.getElementById('forgotLink').onclick = async (e)=>{
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const msg = document.getElementById('authMsg');
+  if(!email){ msg.textContent='Type your email first, then tap this link.'; return; }
+  msg.textContent='Sending email…';
+  try{
+    await api('/auth/v1/recover', { method:'POST', body: JSON.stringify({email, redirect_to: location.origin + location.pathname}) });
+    msg.textContent='Email sent. Open it, tap the link, and set your password there.';
+  }catch(err){ msg.textContent = err.message; }
+};
+// Returning from a password-reset email: #access_token=...&type=recovery
+(async function handleRecovery(){
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if(hash.get('type') !== 'recovery' || !hash.get('access_token')) return;
+  const token = hash.get('access_token');
+  history.replaceState(null,'',location.pathname);
+  const pw = prompt('Set your new INDUS password (at least 8 characters):');
+  if(!pw || pw.length < 8){ alert('Password not set. Use the email link again when ready.'); return; }
+  try{
+    const r = await fetch(CFG.supabaseUrl + '/auth/v1/user', {
+      method:'PUT',
+      headers:{ apikey: CFG.supabasePublishableKey, Authorization:'Bearer '+token, 'Content-Type':'application/json' },
+      body: JSON.stringify({ password: pw })
+    });
+    if(!r.ok) throw new Error('Could not set password ('+r.status+')');
+    alert('Password set. Now sign in with your email and new password.');
+    openAuth();
+  }catch(err){ alert(err.message); }
+})();
 document.getElementById('signInBtn').onclick = ()=>authCall('/auth/v1/token?grant_type=password');
 document.getElementById('signUpBtn').onclick = ()=>authCall('/auth/v1/signup');
 function signOut(){ session=null; localStorage.removeItem('indus_session'); updateAccountBtn(); render(); }
