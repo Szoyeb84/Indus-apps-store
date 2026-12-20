@@ -356,3 +356,16 @@ grant select, insert, update, delete on public.profiles, public.apps,
   public.app_requests, public.app_request_votes, public.announcements,
   public.projects, public.categories to authenticated;
 grant execute on function public.current_role(), public.is_admin(), public.is_team_or_admin() to anon, authenticated;
+
+-- App icon storage: public read, each developer uploads only into their own folder
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('app-icons','app-icons', true, 2097152, array['image/png','image/jpeg','image/webp','image/svg+xml'])
+on conflict (id) do nothing;
+create policy "app icons public read" on storage.objects for select
+  using (bucket_id='app-icons');
+create policy "developers upload own icons" on storage.objects for insert to authenticated
+  with check (bucket_id='app-icons' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "developers update own icons" on storage.objects for update to authenticated
+  using (bucket_id='app-icons' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "developers delete own icons" on storage.objects for delete to authenticated
+  using (bucket_id='app-icons' and (storage.foldername(name))[1] = auth.uid()::text);
