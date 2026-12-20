@@ -2,6 +2,7 @@
 const CFG = window.INDUS_CONFIG;
 const view = document.getElementById('view');
 let apps = [], categories = [], session = JSON.parse(localStorage.getItem('indus_session') || 'null');
+let profile = JSON.parse(localStorage.getItem('indus_profile') || 'null');
 let activeCategory = 'all', tab = 'home';
 
 const COLORS = ['#2f7bff','#ff8a1e','#7c4dff','#00a878','#e5484d','#0ea5b7','#d97706','#4f46e5'];
@@ -82,7 +83,7 @@ async function renderRequests(){
 
 function renderLibrary(){
   view.innerHTML = session
-    ? `<h2>Library</h2><p class="state">Signed in as ${esc(session.user?.email||'')}. Your wishlist and notified apps will appear here.</p>
+    ? `<h2>Library</h2><p class="state">Signed in as ${esc(session.user?.email||'')}${profile?.role ? ' · Role: <strong>'+esc(profile.role)+'</strong>' : ''}. Your wishlist and notified apps will appear here.</p>
        <button class="iconbtn" onclick="signOut()">Sign out</button>`
     : `<h2>Library</h2><p class="state">Sign in to keep your wishlist and launch notifications in one place.</p>
        <button class="iconbtn primary" onclick="openAuth()">Sign in</button>`;

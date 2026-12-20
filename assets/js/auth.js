@@ -17,6 +17,7 @@ async function authCall(path){
     if(data.access_token){
       session = data; localStorage.setItem('indus_session', JSON.stringify(data));
       const prof = await api('/rest/v1/profiles?select=role,display_name&id=eq.'+data.user.id);
+      profile = prof[0] || null; localStorage.setItem('indus_profile', JSON.stringify(profile));
       msg.textContent = 'Welcome' + (prof[0]?.display_name ? ', '+prof[0].display_name : '') + '. Role: ' + (prof[0]?.role || 'user') + '.';
       updateAccountBtn(); setTimeout(()=>{ dialog.close(); render(); }, 900);
     } else {
@@ -75,9 +76,16 @@ document.getElementById('forgotLink').onclick = async (e)=>{
 })();
 document.getElementById('signInBtn').onclick = ()=>authCall('/auth/v1/token?grant_type=password');
 document.getElementById('signUpBtn').onclick = ()=>authCall('/auth/v1/signup');
-function signOut(){ session=null; localStorage.removeItem('indus_session'); updateAccountBtn(); render(); }
+function signOut(){ session=null; profile=null; localStorage.removeItem('indus_session'); localStorage.removeItem('indus_profile'); updateAccountBtn(); render(); }
 function updateAccountBtn(){
   document.getElementById('accountBtn').textContent = session ? (session.user?.email?.split('@')[0] || 'Account') : 'Sign in';
+}
+
+// Keep the saved role fresh for an existing session
+if(session?.user?.id){
+  api('/rest/v1/profiles?select=role,display_name&id=eq.'+session.user.id)
+    .then(prof=>{ profile = prof[0] || profile; localStorage.setItem('indus_profile', JSON.stringify(profile)); if(tab==='library') render(); })
+    .catch(()=>{});
 }
 
 // ---- Load live data ----
