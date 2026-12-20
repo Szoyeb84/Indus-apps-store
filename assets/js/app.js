@@ -8,6 +8,11 @@ let activeCategory = 'all', tab = 'home';
 const COLORS = ['#2f7bff','#ff8a1e','#7c4dff','#00a878','#e5484d','#0ea5b7','#d97706','#4f46e5'];
 const colorFor = s => COLORS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function iconHtml(a){
+  return a.icon_url
+    ? `<img class="appicon" src="${esc(a.icon_url)}" alt="${esc(a.name)} icon" loading="lazy">`
+    : `<div class="appicon" style="background:${colorFor(a.name)}">${esc(a.name[0])}</div>`;
+}
 const statusLabel = s => ({coming_soon:'Coming Soon',planned:'Planned',approved:'Available'}[s] || s);
 const catName = id => (categories.find(c=>c.id===id)||{}).name || 'App';
 
