@@ -36,23 +36,42 @@ document.getElementById('forgotLink').onclick = async (e)=>{
   }catch(err){ msg.textContent = err.message; }
 };
 // Returning from a password-reset email: #access_token=...&type=recovery
-(async function handleRecovery(){
+(function handleRecovery(){
   const hash = new URLSearchParams(location.hash.slice(1));
+  const msg = document.getElementById('authMsg');
+  if(hash.get('error_description') || hash.get('error')){
+    history.replaceState(null,'',location.pathname);
+    openAuth();
+    msg.textContent = 'That email link has expired or was already used. Type your email and tap "Forgot password" to get a fresh link, then open it right away.';
+    return;
+  }
   if(hash.get('type') !== 'recovery' || !hash.get('access_token')) return;
   const token = hash.get('access_token');
   history.replaceState(null,'',location.pathname);
-  const pw = prompt('Set your new INDUS password (at least 8 characters):');
-  if(!pw || pw.length < 8){ alert('Password not set. Use the email link again when ready.'); return; }
-  try{
-    const r = await fetch(CFG.supabaseUrl + '/auth/v1/user', {
-      method:'PUT',
-      headers:{ apikey: CFG.supabasePublishableKey, Authorization:'Bearer '+token, 'Content-Type':'application/json' },
-      body: JSON.stringify({ password: pw })
-    });
-    if(!r.ok) throw new Error('Could not set password ('+r.status+')');
-    alert('Password set. Now sign in with your email and new password.');
-    openAuth();
-  }catch(err){ alert(err.message); }
+  openAuth();
+  document.querySelector('#authDialog h2').textContent = 'Set your password';
+  msg.textContent = 'Type your new password below (at least 8 characters), then tap Set password.';
+  const btn = document.getElementById('signInBtn');
+  btn.textContent = 'Set password';
+  document.getElementById('signUpBtn').style.display = 'none';
+  btn.onclick = async ()=>{
+    const pw = document.getElementById('password').value;
+    if(!pw || pw.length < 8){ msg.textContent = 'Password must be at least 8 characters.'; return; }
+    msg.textContent = 'Setting password…';
+    try{
+      const r = await fetch(CFG.supabaseUrl + '/auth/v1/user', {
+        method:'PUT',
+        headers:{ apikey: CFG.supabasePublishableKey, Authorization:'Bearer '+token, 'Content-Type':'application/json' },
+        body: JSON.stringify({ password: pw })
+      });
+      const data = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error((data.msg || data.message || data.error_description || 'Could not set password') + ' ('+r.status+'). Get a fresh link and try again.');
+      msg.textContent = 'Password set. Now sign in with your email and new password.';
+      btn.textContent = 'Sign in';
+      document.getElementById('signUpBtn').style.display = '';
+      btn.onclick = ()=>authCall('/auth/v1/token?grant_type=password');
+    }catch(err){ msg.textContent = err.message; }
+  };
 })();
 document.getElementById('signInBtn').onclick = ()=>authCall('/auth/v1/token?grant_type=password');
 document.getElementById('signUpBtn').onclick = ()=>authCall('/auth/v1/signup');
