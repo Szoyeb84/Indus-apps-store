@@ -120,11 +120,41 @@ function renderLibrary(){
     return;
   }
   const saved = apps.filter(x=>wishlist.has(x.id));
-  view.innerHTML = `<h2>Library</h2>
-    <p class="state" style="padding-top:0">Signed in as ${esc(session.user?.email||'')}${profile?.role ? ' · Role: <strong>'+esc(profile.role)+'</strong>' : ''}.</p>
+  const name = profile?.display_name || (session.user?.email||'').split('@')[0];
+  view.innerHTML = `
+    <div class="profile-head">
+      <div class="avatar">${esc((name||'I')[0].toUpperCase())}</div>
+      <div><h2 style="margin:0">${esc(name)}</h2>
+      <div class="meta">${esc(session.user?.email||'')}</div></div>
+    </div>
+    <div class="facts"><h3>Your profile</h3>
+      <label style="display:block;font-size:13px;color:var(--muted);margin:10px 0 6px">Display name</label>
+      <div style="display:flex;gap:10px">
+        <input id="displayName" value="${esc(profile?.display_name||'')}" placeholder="Your name" style="flex:1;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:15px">
+        <button class="iconbtn primary" onclick="saveDisplayName()">Save</button>
+      </div>
+      <p class="msg" id="profileMsg"></p>
+      <p style="margin-top:10px">Apps in your wishlist: <strong>${saved.length}</strong></p>
+    </div>
     <h2>Your wishlist</h2>
     <div class="rows">${saved.map(appRow).join('') || '<p class="state">Nothing saved yet. Tap Notify on any app and it will wait for you here.</p>'}</div>
+    <div class="facts"><h3>Account</h3>
+      <p><a href="privacy.html" style="color:var(--blue)">Privacy Policy</a> · <a href="terms.html" style="color:var(--blue)">Terms of Use</a></p>
+      <p style="margin-top:8px;color:var(--muted)">Want to delete your account? Message us on Instagram @indusappsofficial and we will remove it.</p>
+    </div>
     <p style="margin-top:22px"><button class="iconbtn" onclick="signOut()">Sign out</button></p>`;
+}
+async function saveDisplayName(){
+  const v = document.getElementById('displayName').value.trim();
+  const msg = document.getElementById('profileMsg');
+  if(!v){ msg.textContent = 'Write a name first.'; return; }
+  try{
+    await api('/rest/v1/profiles?id=eq.'+session.user.id, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: JSON.stringify({ display_name: v }) });
+    profile = { ...(profile||{}), display_name: v };
+    localStorage.setItem('indus_profile', JSON.stringify(profile));
+    msg.textContent = 'Saved.';
+    renderLibrary();
+  }catch(e){ msg.textContent = 'Could not save right now. Please try again.'; }
 }
 
 function render(){
