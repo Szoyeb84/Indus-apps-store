@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>INDUS APPS — Build. Discover. Grow.</title>
 <meta name="description" content="INDUS APPS Store. No fake ratings, no fake downloads. Clear information for every app, and a first chance for small developers.">
-<link rel="stylesheet" href="assets/css/styles.css?v=1797778653">
+<link rel="stylesheet" href="assets/css/styles.css?v=1797778763">
 </head>
 <body>
 <header>
@@ -14,6 +14,7 @@
     <div class="brand">INDUS APPS<small>BUILD. DISCOVER. GROW.</small></div>
     <div class="spacer"></div>
     <button class="iconbtn" id="accountBtn">Sign in</button>
+    <button class="avatarbtn" id="avatarBtn" style="display:none" aria-label="Your account">Z</button>
   </div>
 </header>
 
@@ -30,6 +31,25 @@
   <button data-tab="requests"><span>☰</span>Requests</button>
   <button data-tab="library"><span>♥</span>Library</button>
 </div></nav>
+
+<dialog id="profileSheet" class="sheet">
+  <div class="sheet-head">
+    <div class="avatar" id="sheetAvatar">Z</div>
+    <div><div class="sheet-name" id="sheetName">Your name</div>
+    <div class="meta" id="sheetEmail"></div></div>
+    <button class="sheet-close" onclick="document.getElementById('profileSheet').close()" aria-label="Close">✕</button>
+  </div>
+  <div class="menu">
+    <button onclick="menuGo('library')"><span>▦</span> My apps &amp; wishlist</button>
+    <button onclick="menuGo('library')"><span>♥</span> Library</button>
+    <button onclick="menuGo('requests')"><span>☰</span> App Request Board</button>
+    <button onclick="menuGo('profile')"><span>✎</span> Edit profile</button>
+    <button onclick="menuGo('settings')"><span>⚙</span> Settings</button>
+    <button onclick="menuGo('help')"><span>?</span> Help and feedback</button>
+  </div>
+  <p class="sheet-foot"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Use</a></p>
+  <button class="iconbtn" style="width:100%" onclick="document.getElementById('profileSheet').close();signOut()">Sign out</button>
+</dialog>
 
 <dialog id="authDialog">
   <h2>Sign in</h2>
@@ -53,8 +73,8 @@
   </div>
 </dialog>
 
-<script src="assets/js/config.js?v=1797778653"></script>
-<script src="assets/js/app.js?v=1797778653"></script>
-<script src="assets/js/auth.js?v=1797778653"></script>
+<script src="assets/js/config.js?v=1797778763"></script>
+<script src="assets/js/app.js?v=1797778763"></script>
+<script src="assets/js/auth.js?v=1797778763"></script>
 </body>
 </html>

@@ -107,7 +107,32 @@ document.getElementById('signUpBtn').onclick = ()=>{
 };
 function signOut(){ session=null; profile=null; localStorage.removeItem('indus_session'); localStorage.removeItem('indus_profile'); updateAccountBtn(); render(); }
 function updateAccountBtn(){
-  document.getElementById('accountBtn').textContent = session ? (session.user?.email?.split('@')[0] || 'Account') : 'Sign in';
+  const btn = document.getElementById('accountBtn');
+  const av = document.getElementById('avatarBtn');
+  if(session){
+    btn.style.display = 'none';
+    av.style.display = 'grid';
+    const name = profile?.display_name || session.user?.email?.split('@')[0] || 'I';
+    av.textContent = name[0].toUpperCase();
+  } else {
+    btn.style.display = '';
+    av.style.display = 'none';
+    btn.textContent = 'Sign in';
+  }
+}
+document.getElementById('avatarBtn').onclick = ()=>{
+  const name = profile?.display_name || session?.user?.email?.split('@')[0] || 'Your account';
+  document.getElementById('sheetName').textContent = name;
+  document.getElementById('sheetEmail').textContent = session?.user?.email || '';
+  document.getElementById('sheetAvatar').textContent = name[0].toUpperCase();
+  document.getElementById('profileSheet').showModal();
+};
+function menuGo(where){
+  document.getElementById('profileSheet').close();
+  if(where==='help'){ location.href = 'https://www.instagram.com/indusappsofficial'; return; }
+  tab = (where==='requests') ? 'requests' : 'library';
+  render(); window.scrollTo(0,0);
+  if(where==='profile'){ setTimeout(()=>document.getElementById('displayName')?.focus(), 100); }
 }
 
 // Keep the saved role fresh for an existing session
