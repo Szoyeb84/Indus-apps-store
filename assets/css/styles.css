@@ -15,7 +15,7 @@ main{max-width:1080px;margin:auto;padding:18px}
 .chips::-webkit-scrollbar{display:none}
 .chip{white-space:nowrap;background:var(--surface);border:1px solid var(--line);color:var(--text);padding:9px 16px;border-radius:999px;font-size:14px;cursor:pointer}
 .chip.active{background:var(--pill);color:#0b57d0;border-color:var(--pill);font-weight:600}
-.spotlight{border-radius:22px;padding:26px;background:linear-gradient(120deg,#1a56c4,#1a73e8 55%,#f57c00);color:#fff;border:1px solid var(--line);margin-bottom:26px}
+.spotlights{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:20px;scrollbar-width:none}.spotlights::-webkit-scrollbar{display:none}.spotlight{flex:0 0 min(92%,560px);scroll-snap-align:start;border-radius:22px;padding:26px;background:linear-gradient(120deg,#1a56c4,#1a73e8 55%,#f57c00);color:#fff;border:1px solid var(--line)}
 .spotlight .tag{color:#ffd9ae;font-size:12px;letter-spacing:2px;font-weight:700}
 .spotlight h1{font-size:clamp(26px,5vw,40px);margin:8px 0}
 .spotlight p{color:#d7e5f8;max-width:560px;line-height:1.5}

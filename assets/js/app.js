@@ -62,16 +62,16 @@ function appRow(a){
 }
 
 function renderHome(){
-  const featured = apps.find(a=>a.is_featured) || apps[0];
+  const featuredList = apps.filter(a=>a.is_featured); const featured = featuredList.length ? featuredList : apps.slice(0,1);
   const list = activeCategory==='all' ? apps : apps.filter(a=>a.category_id===activeCategory);
   view.innerHTML = `
     <div class="chips">
       <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">Top charts</button>
       ${categories.map(c=>`<button class="chip ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${esc(c.name)}</button>`).join('')}
     </div>
-    ${featured ? `<section class="spotlight"><div class="tag">SPOTLIGHT</div>
-      <h1>${esc(featured.name)}</h1><p>${esc(featured.short_description||'')}</p>
-      <p style="margin-top:14px"><button class="notify" onclick="showApp('${featured.slug}')">View app</button></p></section>` : ''}
+    ${featured.length ? `<div class="spotlights">${featured.map(f=>`<section class="spotlight"><div class="tag">SPOTLIGHT</div>
+      <h1>${esc(f.name)}</h1><p>${esc(f.short_description||'')}</p>
+      <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
     <h2>${activeCategory==='all' ? 'Suggested for you' : esc(catName(activeCategory))}</h2>
     <div class="rows">${list.map(appRow).join('') || '<p class="state">No apps here yet.</p>'}</div>
     <h2>Indie Spotlight</h2>
