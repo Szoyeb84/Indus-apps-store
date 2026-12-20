@@ -25,6 +25,25 @@ async function authCall(path){
     }
   }catch(e){ msg.textContent = e.message; }
 }
+document.getElementById('googleBtn').onclick = ()=>{
+  const redirect = encodeURIComponent(location.origin + location.pathname);
+  location.href = CFG.supabaseUrl + '/auth/v1/authorize?provider=google&redirect_to=' + redirect;
+};
+// Returning from Google sign-in: session tokens arrive in the URL hash
+(async function handleOAuthReturn(){
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if(!hash.get('access_token') || hash.get('type') === 'recovery') return;
+  const token = hash.get('access_token');
+  history.replaceState(null,'',location.pathname);
+  try{
+    const user = await api('/auth/v1/user', { headers:{ Authorization:'Bearer '+token } });
+    session = { access_token: token, refresh_token: hash.get('refresh_token'), user };
+    localStorage.setItem('indus_session', JSON.stringify(session));
+    const prof = await api('/rest/v1/profiles?select=role,display_name&id=eq.'+user.id);
+    profile = prof[0] || null; localStorage.setItem('indus_profile', JSON.stringify(profile));
+    updateAccountBtn(); render();
+  }catch(e){ /* stay signed out */ }
+})();
 document.getElementById('forgotLink').onclick = async (e)=>{
   e.preventDefault();
   const email = document.getElementById('email').value.trim();
