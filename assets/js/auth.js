@@ -19,7 +19,7 @@ async function authCall(path){
       const prof = await api('/rest/v1/profiles?select=role,display_name&id=eq.'+data.user.id);
       profile = prof[0] || null; localStorage.setItem('indus_profile', JSON.stringify(profile));
       msg.textContent = 'Welcome' + (prof[0]?.display_name ? ', '+prof[0].display_name : '') + '. Role: ' + (prof[0]?.role || 'user') + '.';
-      updateAccountBtn(); setTimeout(()=>{ dialog.close(); render(); }, 900);
+      updateAccountBtn(); loadWishlist().then(()=>setTimeout(()=>{ dialog.close(); render(); }, 900));
     } else {
       msg.textContent = 'Account created. Check your email to confirm, then sign in.';
     }
@@ -126,6 +126,7 @@ if(session?.user?.id){
       api('/rest/v1/categories?select=*&order=sort_order'),
       api('/rest/v1/apps?select=*&order=is_featured.desc,name')
     ]);
+    await loadWishlist();
     render();
   }catch(e){
     view.innerHTML = '<p class="state">The store could not load right now. '+esc(e.message)+'</p>';

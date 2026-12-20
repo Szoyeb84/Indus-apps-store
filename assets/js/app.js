@@ -3,7 +3,7 @@ const CFG = window.INDUS_CONFIG;
 const view = document.getElementById('view');
 let apps = [], categories = [], session = JSON.parse(localStorage.getItem('indus_session') || 'null');
 let profile = JSON.parse(localStorage.getItem('indus_profile') || 'null');
-let activeCategory = 'all', tab = 'home';
+let activeCategory = 'all', tab = 'home', searchText = '', wishlist = new Set();
 
 const COLORS = ['#2f7bff','#ff8a1e','#7c4dff','#00a878','#e5484d','#0ea5b7','#d97706','#4f46e5'];
 const colorFor = s => COLORS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
@@ -57,14 +57,17 @@ function appRow(a){
       <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}${a.is_indie_spotlight?'<span class="badge">Indie Spotlight</span>':''}</div>
     </div>
-    <button class="notify" onclick="event.stopPropagation();notifyMe('${esc(a.name)}')">${a.status==='approved'?'Install':'Notify'}</button>
+    <button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Saved ✓':(a.status==='approved'?'Install':'Notify')}</button>
   </div>`;
 }
 
 function renderHome(){
   const featuredList = apps.filter(a=>a.is_featured); const featured = featuredList.length ? featuredList : apps.slice(0,1);
-  const list = activeCategory==='all' ? apps : apps.filter(a=>a.category_id===activeCategory);
+  const q = searchText.trim().toLowerCase();
+  let list = activeCategory==='all' ? apps : apps.filter(a=>a.category_id===activeCategory);
+  if(q) list = list.filter(a => (a.name+' '+(a.developer_name||'')+' '+(a.short_description||'')+' '+catName(a.category_id)).toLowerCase().includes(q));
   view.innerHTML = `
+    <div class="searchbar"><span>⌕</span><input id="searchInput" type="search" placeholder="Search apps" value="${esc(searchText)}" oninput="onSearch(this.value)"></div>
     <div class="chips">
       <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">Top charts</button>
       ${categories.map(c=>`<button class="chip ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${esc(c.name)}</button>`).join('')}
@@ -72,8 +75,8 @@ function renderHome(){
     ${featured.length ? `<div class="spotlights">${featured.map(f=>`<section class="spotlight"><div class="tag">SPOTLIGHT</div>
       <h1>${esc(f.name)}</h1><p>${esc(f.short_description||'')}</p>
       <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
-    <h2>${activeCategory==='all' ? 'Suggested for you' : esc(catName(activeCategory))}</h2>
-    <div class="rows">${list.map(appRow).join('') || '<p class="state">No apps here yet.</p>'}</div>
+    <h2>${q ? 'Results for “'+esc(searchText.trim())+'”' : (activeCategory==='all' ? 'Suggested for you' : esc(catName(activeCategory)))}</h2>
+    <div class="rows">${list.map(appRow).join('') || '<p class="state">No app found. Try another name, or ask for it on the Request Board.</p>'}</div>
     <h2>Indie Spotlight</h2>
     <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>`;
 }
@@ -88,7 +91,7 @@ function showApp(slug){
       <div class="meta">${esc(a.developer_name)} · ${esc(catName(a.category_id))}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
     </div>
-    <button class="notify" style="width:100%;padding:14px" onclick="notifyMe('${esc(a.name)}')">${a.status==='approved'?'Install':'Notify me at launch'}</button>
+    <button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Saved to your library ✓':(a.status==='approved'?'Install':'Notify me at launch')}</button>
     <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p></div>
     <div class="facts"><h3>App info — the honest facts</h3>
       <p>Size: ${a.size_mb ? a.size_mb+' MB' : 'To be announced'}<br>
@@ -111,11 +114,17 @@ async function renderRequests(){
 }
 
 function renderLibrary(){
-  view.innerHTML = session
-    ? `<h2>Library</h2><p class="state">Signed in as ${esc(session.user?.email||'')}${profile?.role ? ' · Role: <strong>'+esc(profile.role)+'</strong>' : ''}. Your wishlist and notified apps will appear here.</p>
-       <button class="iconbtn" onclick="signOut()">Sign out</button>`
-    : `<h2>Library</h2><p class="state">Sign in to keep your wishlist and launch notifications in one place.</p>
+  if(!session){
+    view.innerHTML = `<h2>Library</h2><p class="state">Sign in to keep your wishlist and launch notifications in one place.</p>
        <button class="iconbtn primary" onclick="openAuth()">Sign in</button>`;
+    return;
+  }
+  const saved = apps.filter(x=>wishlist.has(x.id));
+  view.innerHTML = `<h2>Library</h2>
+    <p class="state" style="padding-top:0">Signed in as ${esc(session.user?.email||'')}${profile?.role ? ' · Role: <strong>'+esc(profile.role)+'</strong>' : ''}.</p>
+    <h2>Your wishlist</h2>
+    <div class="rows">${saved.map(appRow).join('') || '<p class="state">Nothing saved yet. Tap Notify on any app and it will wait for you here.</p>'}</div>
+    <p style="margin-top:22px"><button class="iconbtn" onclick="signOut()">Sign out</button></p>`;
 }
 
 function render(){
@@ -125,9 +134,34 @@ function render(){
   renderHome();
 }
 function setCategory(id){ activeCategory=id; renderHome(); }
-function notifyMe(name){
+function onSearch(v){
+  searchText = v;
+  const pos = document.getElementById('searchInput')?.selectionStart;
+  renderHome();
+  const inp = document.getElementById('searchInput');
+  if(inp){ inp.focus(); try{ inp.setSelectionRange(pos,pos); }catch(e){} }
+}
+async function loadWishlist(){
+  wishlist = new Set();
+  if(!session?.user?.id) return;
+  try{
+    const rows = await api('/rest/v1/wishlist?select=app_id&user_id=eq.'+session.user.id);
+    wishlist = new Set(rows.map(r=>r.app_id));
+  }catch(e){ /* wishlist is optional on load */ }
+}
+async function toggleWishlist(appId, name, fromDetail=false){
   if(!session){ openAuth(); document.getElementById('authMsg').textContent = 'Sign in first, then we will notify you when ' + name + ' launches.'; return; }
-  alert('Done. We will notify you when ' + name + ' launches.');
+  try{
+    if(wishlist.has(appId)){
+      await api('/rest/v1/wishlist?user_id=eq.'+session.user.id+'&app_id=eq.'+appId, { method:'DELETE', headers:{ Prefer:'return=minimal' } });
+      wishlist.delete(appId);
+    } else {
+      await api('/rest/v1/wishlist', { method:'POST', headers:{ Prefer:'return=minimal' }, body: JSON.stringify({ user_id: session.user.id, app_id: appId }) });
+      wishlist.add(appId);
+    }
+    if(fromDetail){ const app = apps.find(x=>x.id===appId); if(app) showApp(app.slug); }
+    else render();
+  }catch(e){ alert('Could not save right now. Please try again.'); }
 }
 
 document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; if(tab==='apps'){tab='home';} render(); window.scrollTo(0,0); });
