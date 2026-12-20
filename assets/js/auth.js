@@ -26,6 +26,10 @@ async function authCall(path){
   }catch(e){ msg.textContent = e.message; }
 }
 document.getElementById('googleBtn').onclick = ()=>{
+  if(!document.getElementById('agreeTerms').checked){
+    document.getElementById('authMsg').textContent = 'Please tick the box to agree to the Terms of Use and Privacy Policy first.';
+    return;
+  }
   const redirect = encodeURIComponent(location.origin + location.pathname);
   location.href = CFG.supabaseUrl + '/auth/v1/authorize?provider=google&redirect_to=' + redirect;
 };
@@ -94,7 +98,13 @@ document.getElementById('forgotLink').onclick = async (e)=>{
   };
 })();
 document.getElementById('signInBtn').onclick = ()=>authCall('/auth/v1/token?grant_type=password');
-document.getElementById('signUpBtn').onclick = ()=>authCall('/auth/v1/signup');
+document.getElementById('signUpBtn').onclick = ()=>{
+  if(!document.getElementById('agreeTerms').checked){
+    document.getElementById('authMsg').textContent = 'Please tick the box to agree to the Terms of Use and Privacy Policy first.';
+    return;
+  }
+  authCall('/auth/v1/signup');
+};
 function signOut(){ session=null; profile=null; localStorage.removeItem('indus_session'); localStorage.removeItem('indus_profile'); updateAccountBtn(); render(); }
 function updateAccountBtn(){
   document.getElementById('accountBtn').textContent = session ? (session.user?.email?.split('@')[0] || 'Account') : 'Sign in';
