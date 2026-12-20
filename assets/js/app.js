@@ -23,7 +23,7 @@ async function api(path, opts={}) {
 
 function appRow(a){
   return `<div class="row" onclick="showApp('${a.slug}')">
-    <div class="appicon" style="background:${colorFor(a.name)}">${esc(a.name[0])}</div>
+    ${iconHtml(a)}
     <div><h3>${esc(a.name)}</h3>
       <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}${a.is_indie_spotlight?'<span class="badge">Indie Spotlight</span>':''}</div>
@@ -54,7 +54,7 @@ function showApp(slug){
   view.innerHTML = `
     <button class="back" onclick="render()">← Back</button>
     <div class="detail-head">
-      <div class="appicon" style="background:${colorFor(a.name)}">${esc(a.name[0])}</div>
+      ${iconHtml(a)}
       <div><h1 style="font-size:26px">${esc(a.name)}</h1>
       <div class="meta">${esc(a.developer_name)} · ${esc(catName(a.category_id))}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
