@@ -157,10 +157,37 @@ async function saveDisplayName(){
   }catch(e){ msg.textContent = 'Could not save right now. Please try again.'; }
 }
 
+function renderSettings(){
+  const notify = localStorage.getItem('indus_notify') !== 'off';
+  const dark = document.documentElement.dataset.theme === 'dark';
+  view.innerHTML = `<button class="back" onclick="tab='library';render()">← Back</button>
+    <h2>Settings</h2>
+    <div class="facts"><h3>Notifications</h3>
+      <label class="switchrow"><span>Launch notifications for saved apps</span>
+      <input type="checkbox" ${notify?'checked':''} onchange="localStorage.setItem('indus_notify', this.checked?'on':'off')"></label>
+    </div>
+    <div class="facts"><h3>Appearance</h3>
+      <label class="switchrow"><span>Dark theme</span>
+      <input type="checkbox" ${dark?'checked':''} onchange="setTheme(this.checked?'dark':'light')"></label>
+      <p class="msg">The store opens in the soft light theme. Dark is your choice.</p>
+    </div>
+    <div class="facts"><h3>Language</h3>
+      <p>English. Hindi is coming soon.</p>
+    </div>
+    <div class="facts"><h3>About</h3>
+      <p>INDUS APPS Store<br>Build. Discover. Grow.<br>
+      <a href="privacy.html" style="color:var(--blue)">Privacy Policy</a> · <a href="terms.html" style="color:var(--blue)">Terms of Use</a></p>
+    </div>`;
+}
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('indus_theme', t);
+}
 function render(){
   document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   if(tab==='requests') return renderRequests();
   if(tab==='library') return renderLibrary();
+  if(tab==='settings') return renderSettings();
   renderHome();
 }
 function setCategory(id){ activeCategory=id; renderHome(); }

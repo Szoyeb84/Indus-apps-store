@@ -75,3 +75,11 @@ dialog.sheet{max-width:480px;border-radius:26px;padding:22px}
 .menu button span{width:24px;text-align:center;color:var(--muted);font-size:18px}
 .sheet-foot{text-align:center;color:var(--muted);font-size:13px;margin:4px 0 14px}
 .sheet-foot a{color:var(--muted)}
+
+.switchrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0;font-size:15px}
+.switchrow input{width:22px;height:22px;accent-color:var(--blue)}
+html[data-theme="dark"]{--bg:#0f172a;--surface:#16213a;--surface2:#1d2b4a;--text:#eef3fb;--muted:#9fb0c7;--line:#27395e;--pill:#274b8f}
+html[data-theme="dark"] header{background:rgba(15,23,42,.92)}
+html[data-theme="dark"] nav.bottom{background:rgba(15,23,42,.97)}
+html[data-theme="dark"] .notify{color:#dbeafe}
+html[data-theme="dark"] .chip.active{color:#dbeafe}

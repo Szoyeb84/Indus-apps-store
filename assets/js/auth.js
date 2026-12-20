@@ -130,7 +130,7 @@ document.getElementById('avatarBtn').onclick = ()=>{
 function menuGo(where){
   document.getElementById('profileSheet').close();
   if(where==='help'){ location.href = 'https://www.instagram.com/indusappsofficial'; return; }
-  tab = (where==='requests') ? 'requests' : 'library';
+  tab = (where==='requests') ? 'requests' : (where==='settings' ? 'settings' : 'library');
   render(); window.scrollTo(0,0);
   if(where==='profile'){ setTimeout(()=>document.getElementById('displayName')?.focus(), 100); }
 }
