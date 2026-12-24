@@ -145,6 +145,19 @@ if(session?.user?.id){
 // ---- Load live data ----
 (async function init(){
   updateAccountBtn();
+  try{
+    const rows = await api('/rest/v1/site_settings?select=value&key=eq.maintenance');
+    if(rows?.[0]?.value?.on && profile?.role !== 'admin' && profile?.role !== 'team'){
+      document.body.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;background:#f4f6fb;font-family:system-ui,sans-serif;padding:24px">
+        <div style="text-align:center;max-width:420px">
+          <div style="font-size:64px;font-weight:800;color:#1c2b4a">404</div>
+          <h1 style="color:#1c2b4a;margin:8px 0">Server maintenance</h1>
+          <p style="color:#5a6a8a;line-height:1.6">INDUS APPS is under maintenance right now.<br>Please come back soon.</p>
+          <p style="color:#8a97b5;font-size:13px;letter-spacing:2px;margin-top:28px">BUILD. DISCOVER. GROW.</p>
+        </div></div>`;
+      return;
+    }
+  }catch(e){}
   view.innerHTML = '<p class="state">Loading the store…</p>';
   try{
     [categories, apps] = await Promise.all([
