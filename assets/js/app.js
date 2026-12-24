@@ -105,12 +105,52 @@ async function renderRequests(){
   view.innerHTML = '<h2>App Request Board</h2><p class="state">Loading requests…</p>';
   try{
     const reqs = await api('/rest/v1/app_requests?select=*,app_request_votes(count)&order=created_at.desc');
+    let myVotes = new Set();
+    if(session?.user?.id){
+      const v = await api('/rest/v1/app_request_votes?select=request_id&user_id=eq.'+session.user.id).catch(()=>[]);
+      myVotes = new Set((v||[]).map(x=>x.request_id));
+    }
+    reqs.sort((a,b)=>(b.app_request_votes?.[0]?.count??0)-(a.app_request_votes?.[0]?.count??0));
     view.innerHTML = `<h2>App Request Board</h2>
       <p class="state" style="padding-top:0">Ask for the app you want. The most-voted requests get built first.</p>
+      <form id="reqForm" class="card" style="margin:12px 0">
+        <label>Which app do you want?<input name="title" required maxlength="80" placeholder="e.g. Hindi photo editor"></label>
+        <label>Why do you need it?<textarea name="description" rows="2" maxlength="300" placeholder="One or two honest lines"></textarea></label>
+        <button class="btn primary full" type="submit">Request this app</button>
+        <p class="msg" id="reqMsg"></p>
+      </form>
       <div class="rows">${reqs.map(r=>`<div class="row"><div class="appicon" style="background:${colorFor(r.title)}">${esc(r.title[0]||'?')}</div>
-        <div><h3>${esc(r.title)}</h3><div class="meta">${esc(r.description||'')}</div>
-        <div class="badges"><span class="badge">${esc(r.status)}</span><span class="badge">${r.app_request_votes?.[0]?.count ?? 0} votes</span></div></div></div>`).join('') || '<p class="state">No requests yet. Sign in and be the first to ask.</p>'}</div>`;
+        <div style="flex:1"><h3>${esc(r.title)}</h3><div class="meta">${esc(r.description||'')}</div>
+        <div class="badges"><span class="badge">${esc(r.status)}</span><span class="badge">${r.app_request_votes?.[0]?.count ?? 0} votes</span></div></div>
+        <button class="btn ${myVotes.has(r.id)?'primary':''}" onclick="toggleVote('${r.id}')">${myVotes.has(r.id)?'Voted ✓':'Vote'}</button></div>`).join('') || '<p class="state">No requests yet. Be the first to ask.</p>'}</div>`;
+    document.getElementById('reqForm').onsubmit = async e=>{
+      e.preventDefault();
+      if(!session){ openAuth(); return; }
+      const f = new FormData(e.target);
+      const msg = document.getElementById('reqMsg');
+      try{
+        await api('/rest/v1/app_requests', { method:'POST', headers:{Prefer:'return=minimal'},
+          body: JSON.stringify({ user_id: session.user.id, title: f.get('title').trim(),
+            description: f.get('description').trim() || null }) });
+        renderRequests();
+      }catch(err){ msg.textContent = err.message; }
+    };
   }catch(e){ view.innerHTML = '<h2>App Request Board</h2><p class="state">Could not load requests. '+esc(e.message)+'</p>'; }
+}
+
+async function toggleVote(requestId){
+  if(!session){ openAuth(); return; }
+  try{
+    const mine = await api('/rest/v1/app_request_votes?select=request_id&user_id=eq.'+session.user.id+'&request_id=eq.'+requestId);
+    if(mine?.length){
+      await api('/rest/v1/app_request_votes?user_id=eq.'+session.user.id+'&request_id=eq.'+requestId,
+        { method:'DELETE', headers:{Prefer:'return=minimal'} });
+    }else{
+      await api('/rest/v1/app_request_votes', { method:'POST', headers:{Prefer:'return=minimal'},
+        body: JSON.stringify({ user_id: session.user.id, request_id: requestId }) });
+    }
+    renderRequests();
+  }catch(e){ alert(e.message); }
 }
 
 function renderLibrary(){
