@@ -113,7 +113,7 @@ async function renderRequests(){
     reqs.sort((a,b)=>(b.app_request_votes?.[0]?.count??0)-(a.app_request_votes?.[0]?.count??0));
     view.innerHTML = `<h2>App Request Board</h2>
       <p class="state" style="padding-top:0">Ask for the app you want. The most-voted requests get built first.</p>
-      <form id="reqForm" class="card" style="margin:12px 0">
+      <form id="reqForm" class="reqcard">
         <label>Which app do you want?<input name="title" required maxlength="80" placeholder="e.g. Hindi photo editor"></label>
         <label>Why do you need it?<textarea name="description" rows="2" maxlength="300" placeholder="One or two honest lines"></textarea></label>
         <button class="btn primary full" type="submit">Request this app</button>

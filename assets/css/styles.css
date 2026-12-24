@@ -83,3 +83,10 @@ html[data-theme="dark"] header{background:rgba(15,23,42,.92)}
 html[data-theme="dark"] nav.bottom{background:rgba(15,23,42,.97)}
 html[data-theme="dark"] .notify{color:#dbeafe}
 html[data-theme="dark"] .chip.active{color:#dbeafe}
+
+/* Request Board form */
+.reqcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 6px 24px rgba(30,60,120,.06)}
+.reqcard label{display:block;font-weight:600;font-size:15px;margin:0 0 14px;color:var(--text)}
+.reqcard input,.reqcard textarea{display:block;width:100%;box-sizing:border-box;margin-top:8px;background:var(--bg);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit;outline:none}
+.reqcard input:focus,.reqcard textarea:focus{border-color:var(--blue)}
+.reqcard .btn{width:100%;padding:14px;border:none;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
