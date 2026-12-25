@@ -90,3 +90,15 @@ html[data-theme="dark"] .chip.active{color:#dbeafe}
 .reqcard input,.reqcard textarea{display:block;width:100%;box-sizing:border-box;margin-top:8px;background:var(--bg);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit;outline:none}
 .reqcard input:focus,.reqcard textarea:focus{border-color:var(--blue)}
 .reqcard .btn{width:100%;padding:14px;border:none;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+
+/* Skeleton loader */
+.skel{position:relative;overflow:hidden;background:#e6ebf5;border-radius:14px}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:skelshine 1.3s infinite;transform:translateX(-100%)}
+@keyframes skelshine{to{transform:translateX(100%)}}
+.skel-banner{height:150px;border-radius:22px;margin:14px 0}
+.skel-row{display:flex;gap:14px;align-items:center;padding:14px 4px}
+.skel-icon{width:56px;height:56px;border-radius:16px;flex:none}
+.skel-lines{flex:1}
+.skel-line{height:14px;margin:7px 0}
+.skel-line.short{width:45%}
+.skel-line.long{width:75%}

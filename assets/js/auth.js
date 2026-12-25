@@ -158,7 +158,8 @@ if(session?.user?.id){
       return;
     }
   }catch(e){}
-  view.innerHTML = '<p class="state">Loading the store…</p>';
+  view.innerHTML = '<div class="skel skel-banner"></div>' +
+    Array.from({length:6},()=>'<div class="skel-row"><div class="skel skel-icon"></div><div class="skel-lines"><div class="skel skel-line long"></div><div class="skel skel-line short"></div></div></div>').join('');
   try{
     [categories, apps] = await Promise.all([
       api('/rest/v1/categories?select=*&order=sort_order'),

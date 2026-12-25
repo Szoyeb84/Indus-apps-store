@@ -102,7 +102,8 @@ function showApp(slug){
 }
 
 async function renderRequests(){
-  view.innerHTML = '<h2>App Request Board</h2><p class="state">Loading requests…</p>';
+  view.innerHTML = '<h2>App Request Board</h2>' +
+    Array.from({length:4},()=>'<div class="skel-row"><div class="skel skel-icon"></div><div class="skel-lines"><div class="skel skel-line long"></div><div class="skel skel-line short"></div></div></div>').join('');
   try{
     const reqs = await api('/rest/v1/app_requests?select=*,app_request_votes(count)&order=created_at.desc');
     let myVotes = new Set();
