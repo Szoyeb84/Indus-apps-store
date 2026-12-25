@@ -92,6 +92,7 @@ function showApp(slug){
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
     </div>
     ${a.status==='approved'&&a.apk_url?`<button class="notify" style="width:100%;padding:14px" onclick="installApp('${a.slug}')">Install</button><p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:a.status==='approved'&&a.official_url?`<button class="notify" style="width:100%;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
+    ${(a.screenshots&&a.screenshots.length)?`<div class="shots">${a.screenshots.map(u=>`<img src="${esc(u)}" alt="${esc(a.name)} preview" loading="lazy">`).join('')}</div>`:''}
     <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p></div>
     <div class="facts"><h3>App info — the honest facts</h3>
       <p>Size: ${a.size_mb ? a.size_mb+' MB' : 'To be announced'}<br>
