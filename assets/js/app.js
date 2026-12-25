@@ -57,7 +57,7 @@ function appRow(a){
       <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}${a.is_indie_spotlight?'<span class="badge">Indie Spotlight</span>':''}</div>
     </div>
-    <button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Saved ✓':(a.status==='approved'?'Install':'Notify')}</button>
+    ${a.status==='approved'&&a.apk_url?`<button class="notify" onclick="event.stopPropagation();installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" onclick="event.stopPropagation();window.open('${a.official_url}','_blank')">Get app</button>`:`<button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Saved ✓':'Notify'}</button>`}
   </div>`;
 }
 
@@ -91,13 +91,17 @@ function showApp(slug){
       <div class="meta">${esc(a.developer_name)} · ${esc(catName(a.category_id))}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
     </div>
-    <button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Saved to your library ✓':(a.status==='approved'?'Install':'Notify me at launch')}</button>
+    ${a.status==='approved'&&a.apk_url?`<button class="notify" style="width:100%;padding:14px" onclick="installApp('${a.slug}')">Install</button><p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:a.status==='approved'&&a.official_url?`<button class="notify" style="width:100%;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Saved to your library ✓':'Notify me at launch'}</button>`}
     <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p></div>
     <div class="facts"><h3>App info — the honest facts</h3>
       <p>Size: ${a.size_mb ? a.size_mb+' MB' : 'To be announced'}<br>
       Data usage: ${esc(a.data_usage || 'To be announced')}<br>
       Works on low-end phones: ${a.works_on_low_end===null||a.works_on_low_end===undefined ? 'To be announced' : (a.works_on_low_end?'Yes':'No')}<br>
-      Permissions: ${esc(a.permissions_info || 'Explained clearly before launch — every permission will say why it is needed.')}</p></div>`;
+      Permissions: ${esc(a.permissions_info || 'Explained clearly before launch — every permission will say why it is needed.')}</p></div>
+    <div class="facts"><h3>Developer</h3>
+      <p><strong>${esc(a.developer_name||'INDUS')}</strong>${a.developer_about?'<br>'+esc(a.developer_about):''}
+      ${a.developer_email?'<br>Email: <a href="mailto:'+esc(a.developer_email)+'">'+esc(a.developer_email)+'</a>':''}
+      ${a.developer_website?'<br>Website: <a href="'+esc(a.developer_website)+'" target="_blank" rel="noopener">'+esc(a.developer_website)+'</a>':''}</p></div>`;
   window.scrollTo(0,0);
 }
 
@@ -263,3 +267,15 @@ async function toggleWishlist(appId, name, fromDetail=false){
 }
 
 document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; if(tab==='apps'){tab='home';} render(); window.scrollTo(0,0); });
+
+
+function installApp(slug){
+  const a = apps.find(x=>x.slug===slug);
+  if(!a || !a.apk_url) return;
+  const link = document.createElement('a');
+  link.href = a.apk_url;
+  link.download = slug + '.apk';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
