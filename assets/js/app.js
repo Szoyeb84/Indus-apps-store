@@ -57,7 +57,7 @@ function appRow(a){
       <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}${a.is_indie_spotlight?'<span class="badge">Indie Spotlight</span>':''}</div>
     </div>
-    ${a.status==='approved'&&a.apk_url?`<button class="notify" onclick="event.stopPropagation();installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" onclick="event.stopPropagation();window.open('${a.official_url}','_blank')">Get app</button>`:`<button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Saved ✓':'Notify'}</button>`}
+    ${a.status==='approved'&&a.apk_url?`<button class="notify" onclick="event.stopPropagation();installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" onclick="event.stopPropagation();window.open('${a.official_url}','_blank')">Get app</button>`:`<button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
   </div>`;
 }
 
@@ -91,7 +91,7 @@ function showApp(slug){
       <div class="meta">${esc(a.developer_name)} · ${esc(catName(a.category_id))}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
     </div>
-    ${a.status==='approved'&&a.apk_url?`<button class="notify" style="width:100%;padding:14px" onclick="installApp('${a.slug}')">Install</button><p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:a.status==='approved'&&a.official_url?`<button class="notify" style="width:100%;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Saved to your library ✓':'Notify me at launch'}</button>`}
+    ${a.status==='approved'&&a.apk_url?`<button class="notify" style="width:100%;padding:14px" onclick="installApp('${a.slug}')">Install</button><p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:a.status==='approved'&&a.official_url?`<button class="notify" style="width:100%;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
     <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p></div>
     <div class="facts"><h3>App info — the honest facts</h3>
       <p>Size: ${a.size_mb ? a.size_mb+' MB' : 'To be announced'}<br>
@@ -182,7 +182,7 @@ function renderLibrary(){
       <p style="margin-top:10px">Apps in your wishlist: <strong>${saved.length}</strong></p>
     </div>
     <h2>Your wishlist</h2>
-    <div class="rows">${saved.map(appRow).join('') || '<p class="state">Nothing saved yet. Tap Notify on any app and it will wait for you here.</p>'}</div>
+    <div class="rows">${saved.map(appRow).join('') || '<p class="state">Nothing here yet. Pre-register any upcoming app and it will wait for you here — we will tell you the day it launches.</p>'}</div>
     <div class="facts"><h3>Account</h3>
       <p><a href="privacy.html" style="color:var(--blue)">Privacy Policy</a> · <a href="terms.html" style="color:var(--blue)">Terms of Use</a></p>
       <p style="margin-top:8px;color:var(--muted)">Want to delete your account? Message us on Instagram @indusappsofficial and we will remove it.</p>
