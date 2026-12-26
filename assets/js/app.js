@@ -57,7 +57,7 @@ function appRow(a){
       <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
       <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}${a.is_indie_spotlight?'<span class="badge">Indie Spotlight</span>':''}</div>
     </div>
-    ${a.status==='approved'&&a.apk_url?`<button class="notify" onclick="event.stopPropagation();installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" onclick="event.stopPropagation();window.open('${a.official_url}','_blank')">Get app</button>`:`<button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
+    ${a.status==='approved'&&a.apk_url?`<button class="notify" data-install-btn="${a.slug}" onclick="event.stopPropagation();installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" onclick="event.stopPropagation();window.open('${a.official_url}','_blank')">Get app</button>`:`<button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
   </div>`;
 }
 
@@ -140,10 +140,10 @@ function showApp(slug){
       <div class="stats">${stats.map(t=>`<span>${esc(t)}</span>`).join('<span class="dot">·</span>')}</div></div>
     </div>
     <div class="detail-actions">
-      ${a.status==='approved'&&a.apk_url?`<button class="notify" style="flex:1;padding:14px" onclick="installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" style="flex:1;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="flex:1;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
+      ${a.status==='approved'&&a.apk_url?`<button class="notify" data-install-btn="${a.slug}" style="flex:1;padding:14px" onclick="installApp('${a.slug}')">Install</button><button class="iconbtn" id="cancelInstallBtn" style="display:none" onclick="cancelInstall()">Cancel</button>`:a.status==='approved'&&a.official_url?`<button class="notify" style="flex:1;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="flex:1;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
       <button class="iconbtn" onclick="shareApp('${a.slug}')" aria-label="Share this app">Share</button>
     </div>
-    ${a.status==='approved'&&a.apk_url?`<p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:''}
+    ${a.status==='approved'&&a.apk_url?`<p class="state" id="installNote" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:''}
     ${(a.screenshots&&a.screenshots.length)?`<div class="shots">${a.screenshots.map(u=>`<img src="${esc(u)}" alt="${esc(a.name)} preview" loading="lazy">`).join('')}</div>`:''}
     <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p>
       <div class="badges" style="margin-top:12px"><button class="chip" onclick="setCategory('${a.category_id}');tab='home';render()">${esc(catName(a.category_id))}</button></div></div>
@@ -338,9 +338,18 @@ async function toggleWishlist(appId, name, fromDetail=false){
 document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; activeCategory='all'; searchText=''; render(); window.scrollTo(0,0); });
 
 
+let downloadingSlug = null;
 function installApp(slug){
   const a = apps.find(x=>x.slug===slug);
   if(!a || !a.apk_url) return;
+  if(window.INDUSApp && window.INDUSApp.install){
+    // Inside the INDUS Android app: download with Play Store-style
+    // inline progress on this page, then the installer opens itself.
+    downloadingSlug = slug;
+    setInstallUi(slug, 'downloading', 0, 0, a.size_mb || 0);
+    window.INDUSApp.install(a.apk_url, slug);
+    return;
+  }
   const link = document.createElement('a');
   link.href = a.apk_url;
   link.download = slug + '.apk';
@@ -348,3 +357,33 @@ function installApp(slug){
   link.click();
   link.remove();
 }
+function cancelInstall(){
+  if(window.INDUSApp && window.INDUSApp.cancelDownload) window.INDUSApp.cancelDownload();
+}
+function setInstallUi(slug, state, pct, doneMB, totalMB){
+  document.querySelectorAll('[data-install-btn="'+slug+'"]').forEach(btn=>{
+    if(state==='downloading'){
+      btn.textContent = pct + '% of ' + (totalMB ? totalMB.toFixed(0) + ' MB' : '…');
+      btn.style.background = 'linear-gradient(90deg,#1a73e8 ' + pct + '%,#d3e3fd ' + pct + '%)';
+      btn.style.color = pct > 55 ? '#fff' : '#0b57d0';
+    } else if(state==='installing'){
+      btn.textContent = 'Installing…';
+      btn.style.background = '#1a73e8'; btn.style.color = '#fff';
+    } else {
+      btn.textContent = 'Install';
+      btn.style.background = ''; btn.style.color = '';
+    }
+  });
+  const cancel = document.getElementById('cancelInstallBtn');
+  if(cancel) cancel.style.display = state==='downloading' ? '' : 'none';
+  const note = document.getElementById('installNote');
+  if(note && state==='downloading')
+    note.textContent = 'Downloading… ' + doneMB.toFixed(1) + ' MB of ' + (totalMB ? totalMB.toFixed(1) : '…') + ' MB. It will install by itself.';
+  if(note && state==='installing') note.textContent = 'Download complete. Installing…';
+  if(note && (state==='cancelled' || state==='failed'))
+    note.textContent = state==='failed' ? 'Download failed. Check your internet and tap Install again.' : 'Download cancelled.';
+}
+window.onIndusDownload = function(slug, state, pct, doneMB, totalMB){
+  setInstallUi(slug || downloadingSlug, state, pct, doneMB, totalMB);
+  if(state==='cancelled' || state==='failed' || state==='installing') downloadingSlug = null;
+};
