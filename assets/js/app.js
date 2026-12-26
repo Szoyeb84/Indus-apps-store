@@ -11,7 +11,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 function iconHtml(a){
   return a.icon_url
     ? `<img class="appicon" src="${esc(a.icon_url)}" alt="${esc(a.name)} icon" loading="lazy">`
-    : `<div class="appicon" style="background:${colorFor(a.name)}">${esc(a.name[0])}</div>`;
+    : `<div class="appicon" style="background:linear-gradient(140deg,${colorFor(a.name)},#17202b33),${colorFor(a.name)}">${esc(a.name[0])}</div>`;
 }
 const statusLabel = s => ({coming_soon:'Coming Soon',planned:'Planned',approved:'Available'}[s] || s);
 const catName = id => (categories.find(c=>c.id===id)||{}).name || 'App';
@@ -102,9 +102,8 @@ function renderHome(){
     return;
   }
   const available = pool.filter(a=>a.status==='approved'&&a.apk_url);
-  const comingSoon = pool.filter(a=>a.status==='coming_soon');
   const indie = pool.filter(a=>a.is_indie_spotlight);
-  const suggested = byStatus(pool).slice(0,10);
+  const suggested = byStatus(pool.filter(a=>!available.includes(a))).slice(0,10);
   const catSections = categories
     .filter(c=>tab==='home' || (tab==='games' ? c.id===gamesCat?.id : c.id!==gamesCat?.id))
     .map(c=>section(c.name, byStatus(pool.filter(a=>a.category_id===c.id)).slice(0,10), c.id)).join('');
@@ -113,12 +112,12 @@ function renderHome(){
       <h1>${esc(f.name)}</h1><p>${esc(f.short_description||'')}</p>
       <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
     ${tab==='games' ? '<h2 style="margin-top:4px">Games</h2>' : tab==='apps' ? '<h2 style="margin-top:4px">Apps</h2>' : ''}
+    ${available.length ? `<div class="section-head"><h2>Available now</h2></div><div class="rows">${available.map(appRow).join('')}</div>` : ''}
     ${section('Suggested for you', suggested)}
-    ${section('Available now', available)}
     ${indie.length ? section('Indie Spotlight — small developers first', indie) : (tab==='home' ? `<h2>Indie Spotlight</h2>
     <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>` : '')}
     ${catSections}
-    ${section('Coming soon — pre-register', comingSoon.slice(0,10))}`;
+}`;
 }
 
 function showApp(slug){
