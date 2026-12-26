@@ -32,7 +32,7 @@ h2{font-size:20px;margin:24px 0 12px}
 .notify{background:var(--pill);color:#0b57d0;border:none;border-radius:999px;padding:9px 18px;font-weight:600;cursor:pointer;font-size:14px}
 .state{color:var(--muted);padding:28px 8px;line-height:1.6}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);z-index:20}
-nav.bottom .inner{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.bottom .inner{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.bottom button{background:none;border:none;color:var(--muted);padding:10px 0 12px;font-size:12px;cursor:pointer}
 nav.bottom button span{display:block;font-size:20px;margin-bottom:2px}
 nav.bottom button.active{color:var(--text)}
@@ -105,3 +105,17 @@ html[data-theme="dark"] .chip.active{color:#dbeafe}
 
 .shots{display:flex;gap:12px;overflow-x:auto;padding:16px 2px 6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .shots img{width:150px;height:267px;object-fit:cover;border-radius:16px;scroll-snap-align:start;flex:0 0 auto;background:#eef2fb;box-shadow:0 4px 14px rgba(20,40,90,.10)}
+
+/* Home sections (Phase 1) */
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.seeall{background:none;border:none;color:var(--blue);font-size:14px;font-weight:600;cursor:pointer;padding:6px 2px}
+.hscroll{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hscroll::-webkit-scrollbar{display:none}
+.card{flex:0 0 104px;padding:10px 6px;border-radius:16px;cursor:pointer}
+.card:hover{background:var(--surface)}
+.card .appicon{width:72px;height:72px;border-radius:18px;font-size:30px;margin-bottom:8px}
+.card h3{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta{font-size:12px}
+.stats{display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:13px;margin-top:8px}
+.stats .dot{opacity:.6}
+.detail-actions{display:flex;gap:10px;align-items:stretch}

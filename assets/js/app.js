@@ -61,49 +61,116 @@ function appRow(a){
   </div>`;
 }
 
+
+function appCard(a){
+  return `<div class="card" onclick="showApp('${a.slug}')">
+    ${iconHtml(a)}
+    <h3>${esc(a.name)}</h3>
+    <div class="meta">${esc(catName(a.category_id))}</div>
+    <div class="meta">${statusLabel(a.status)}${a.size_mb?' · '+a.size_mb+' MB':''}</div>
+  </div>`;
+}
+function section(title, list, seeAllCat){
+  if(!list.length) return '';
+  return `<div class="section-head"><h2>${esc(title)}</h2>${seeAllCat?`<button class="seeall" onclick="setCategory('${seeAllCat}')">See all</button>`:''}</div>
+    <div class="hscroll">${list.map(appCard).join('')}</div>`;
+}
+const byStatus = list => [...list].sort((x,y)=>{
+  const rank = a => a.status==='approved'&&a.apk_url ? 0 : a.status==='coming_soon' ? 1 : 2;
+  return rank(x)-rank(y) || x.name.localeCompare(y.name);
+});
+
 function renderHome(){
   const featuredList = apps.filter(a=>a.is_featured); const featured = featuredList.length ? featuredList : apps.slice(0,1);
   const q = searchText.trim().toLowerCase();
-  let list = activeCategory==='all' ? apps : apps.filter(a=>a.category_id===activeCategory);
+  const gamesCat = categories.find(c=>c.name==='Games');
+  let pool = apps;
+  if(tab==='games' && gamesCat) pool = apps.filter(a=>a.category_id===gamesCat.id);
+  if(tab==='apps' && gamesCat) pool = apps.filter(a=>a.category_id!==gamesCat.id);
+  let list = activeCategory==='all' ? pool : pool.filter(a=>a.category_id===activeCategory);
   if(q) list = list.filter(a => (a.name+' '+(a.developer_name||'')+' '+(a.short_description||'')+' '+catName(a.category_id)).toLowerCase().includes(q));
-  view.innerHTML = `
+  const head = `
     <div class="searchbar"><span>⌕</span><input id="searchInput" type="search" placeholder="Search apps" value="${esc(searchText)}" oninput="onSearch(this.value)"></div>
     <div class="chips">
-      <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">Top charts</button>
+      <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">All</button>
       ${categories.map(c=>`<button class="chip ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${esc(c.name)}</button>`).join('')}
-    </div>
-    ${featured.length ? `<div class="spotlights">${featured.map(f=>`<section class="spotlight"><div class="tag">SPOTLIGHT</div>
+    </div>`;
+  if(q || activeCategory!=='all'){
+    view.innerHTML = head + `
+      <h2>${q ? 'Results for “'+esc(searchText.trim())+'”' : esc(catName(activeCategory))}</h2>
+      <div class="rows">${byStatus(list).map(appRow).join('') || '<p class="state">No app found. Try another name, or ask for it on the Request Board.</p>'}</div>`;
+    return;
+  }
+  const available = pool.filter(a=>a.status==='approved'&&a.apk_url);
+  const comingSoon = pool.filter(a=>a.status==='coming_soon');
+  const indie = pool.filter(a=>a.is_indie_spotlight);
+  const suggested = byStatus(pool).slice(0,10);
+  const catSections = categories
+    .filter(c=>tab==='home' || (tab==='games' ? c.id===gamesCat?.id : c.id!==gamesCat?.id))
+    .map(c=>section(c.name, byStatus(pool.filter(a=>a.category_id===c.id)).slice(0,10), c.id)).join('');
+  view.innerHTML = head + `
+    ${tab==='home' && featured.length ? `<div class="spotlights">${featured.map(f=>`<section class="spotlight"><div class="tag">SPOTLIGHT</div>
       <h1>${esc(f.name)}</h1><p>${esc(f.short_description||'')}</p>
       <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
-    <h2>${q ? 'Results for “'+esc(searchText.trim())+'”' : (activeCategory==='all' ? 'Suggested for you' : esc(catName(activeCategory)))}</h2>
-    <div class="rows">${list.map(appRow).join('') || '<p class="state">No app found. Try another name, or ask for it on the Request Board.</p>'}</div>
-    <h2>Indie Spotlight</h2>
-    <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>`;
+    ${tab==='games' ? '<h2 style="margin-top:4px">Games</h2>' : tab==='apps' ? '<h2 style="margin-top:4px">Apps</h2>' : ''}
+    ${section('Suggested for you', suggested)}
+    ${section('Available now', available)}
+    ${indie.length ? section('Indie Spotlight — small developers first', indie) : (tab==='home' ? `<h2>Indie Spotlight</h2>
+    <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>` : '')}
+    ${catSections}
+    ${section('Coming soon — pre-register', comingSoon.slice(0,10))}`;
 }
 
 function showApp(slug){
   const a = apps.find(x=>x.slug===slug); if(!a) return;
+  const similar = byStatus(apps.filter(x=>x.id!==a.id && x.category_id===a.category_id)).slice(0,10);
+  const moreByDev = byStatus(apps.filter(x=>x.id!==a.id && x.developer_name && x.developer_name===a.developer_name)).slice(0,10);
+  const stats = [
+    statusLabel(a.status),
+    a.size_mb ? a.size_mb+' MB' : null,
+    a.version ? 'Version '+a.version : null,
+    a.age_rating ? 'Rated '+a.age_rating : null,
+    'No ratings yet'
+  ].filter(Boolean);
   view.innerHTML = `
     <button class="back" onclick="render()">← Back</button>
     <div class="detail-head">
       ${iconHtml(a)}
       <div><h1 style="font-size:26px">${esc(a.name)}</h1>
       <div class="meta">${esc(a.developer_name)} · ${esc(catName(a.category_id))}</div>
-      <div class="badges"><span class="badge">${statusLabel(a.status)}</span><span class="badge">No ratings yet</span></div></div>
+      <div class="stats">${stats.map(t=>`<span>${esc(t)}</span>`).join('<span class="dot">·</span>')}</div></div>
     </div>
-    ${a.status==='approved'&&a.apk_url?`<button class="notify" style="width:100%;padding:14px" onclick="installApp('${a.slug}')">Install</button><p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:a.status==='approved'&&a.official_url?`<button class="notify" style="width:100%;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="width:100%;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
+    <div class="detail-actions">
+      ${a.status==='approved'&&a.apk_url?`<button class="notify" style="flex:1;padding:14px" onclick="installApp('${a.slug}')">Install</button>`:a.status==='approved'&&a.official_url?`<button class="notify" style="flex:1;padding:14px" onclick="window.open('${a.official_url}','_blank')">Get this app</button>`:`<button class="notify" style="flex:1;padding:14px" onclick="toggleWishlist('${a.id}','${esc(a.name)}',true)">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
+      <button class="iconbtn" onclick="shareApp('${a.slug}')" aria-label="Share this app">Share</button>
+    </div>
+    ${a.status==='approved'&&a.apk_url?`<p class="state" style="padding:8px 0 0">The app file will download to your phone. Open it to install — Android may ask once to allow installs from your browser.</p>`:''}
     ${(a.screenshots&&a.screenshots.length)?`<div class="shots">${a.screenshots.map(u=>`<img src="${esc(u)}" alt="${esc(a.name)} preview" loading="lazy">`).join('')}</div>`:''}
-    <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p></div>
+    <div class="facts"><h3>About this app</h3><p>${esc(a.description || a.short_description || 'Details coming soon.')}</p>
+      <div class="badges" style="margin-top:12px"><button class="chip" onclick="setCategory('${a.category_id}');tab='home';render()">${esc(catName(a.category_id))}</button></div></div>
+    ${a.whats_new?`<div class="facts"><h3>What's new</h3><p>${esc(a.whats_new)}</p></div>`:''}
     <div class="facts"><h3>App info — the honest facts</h3>
       <p>Size: ${a.size_mb ? a.size_mb+' MB' : 'To be announced'}<br>
+      ${a.version?'Version: '+esc(a.version)+'<br>':''}
       Data usage: ${esc(a.data_usage || 'To be announced')}<br>
       Works on low-end phones: ${a.works_on_low_end===null||a.works_on_low_end===undefined ? 'To be announced' : (a.works_on_low_end?'Yes':'No')}<br>
       Permissions: ${esc(a.permissions_info || 'Explained clearly before launch — every permission will say why it is needed.')}</p></div>
     <div class="facts"><h3>Developer</h3>
       <p><strong>${esc(a.developer_name||'INDUS')}</strong>${a.developer_about?'<br>'+esc(a.developer_about):''}
       ${a.developer_email?'<br>Email: <a href="mailto:'+esc(a.developer_email)+'">'+esc(a.developer_email)+'</a>':''}
-      ${a.developer_website?'<br>Website: <a href="'+esc(a.developer_website)+'" target="_blank" rel="noopener">'+esc(a.developer_website)+'</a>':''}</p></div>`;
+      ${a.developer_website?'<br>Website: <a href="'+esc(a.developer_website)+'" target="_blank" rel="noopener">'+esc(a.developer_website)+'</a>':''}</p></div>
+    ${section('Similar apps', similar)}
+    ${moreByDev.length ? section('More by '+a.developer_name, moreByDev) : ''}`;
   window.scrollTo(0,0);
+}
+async function shareApp(slug){
+  const a = apps.find(x=>x.slug===slug); if(!a) return;
+  const url = location.origin + location.pathname + '?app=' + slug;
+  try{
+    if(navigator.share){ await navigator.share({ title: a.name + ' on INDUS APPS Store', text: a.short_description || a.name, url }); return; }
+    await navigator.clipboard.writeText(url);
+    alert('Link copied. Share it anywhere.');
+  }catch(e){ /* user closed the share sheet */ }
 }
 
 async function renderRequests(){
@@ -235,6 +302,8 @@ function render(){
   if(tab==='library') return renderLibrary();
   if(tab==='settings') return renderSettings();
   renderHome();
+  const deep = new URLSearchParams(location.search).get('app');
+  if(deep && !window._deepOpened){ window._deepOpened = true; if(apps.some(x=>x.slug===deep)) showApp(deep); }
 }
 function setCategory(id){ activeCategory=id; renderHome(); }
 function onSearch(v){
@@ -267,7 +336,7 @@ async function toggleWishlist(appId, name, fromDetail=false){
   }catch(e){ alert('Could not save right now. Please try again.'); }
 }
 
-document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; if(tab==='apps'){tab='home';} render(); window.scrollTo(0,0); });
+document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; activeCategory='all'; searchText=''; render(); window.scrollTo(0,0); });
 
 
 function installApp(slug){
