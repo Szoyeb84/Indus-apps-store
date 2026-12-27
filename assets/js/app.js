@@ -13,7 +13,7 @@ function iconHtml(a){
     ? `<img class="appicon" src="${esc(a.icon_url)}" alt="${esc(a.name)} icon" loading="lazy">`
     : `<div class="appicon" style="background:linear-gradient(140deg,${colorFor(a.name)},#17202b33),${colorFor(a.name)}">${esc(a.name[0])}</div>`;
 }
-const statusLabel = s => ({coming_soon:'Coming Soon',planned:'Planned',approved:'Available'}[s] || s);
+const statusLabel = s => ({coming_soon:'Coming Soon',planned:'Planned',approved:'Available',permission_pending:'Permission pending'}[s] || s);
 const catName = id => (categories.find(c=>c.id===id)||{}).name || 'App';
 
 async function refreshSession(){
