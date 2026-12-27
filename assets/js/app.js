@@ -80,6 +80,31 @@ const byStatus = list => [...list].sort((x,y)=>{
   return rank(x)-rank(y) || x.name.localeCompare(y.name);
 });
 
+
+const chartScore = a =>
+  (a.status==='approved'&&a.apk_url ? 100 : 0) +
+  (a.is_featured ? 20 : 0) + (a.is_indie_spotlight ? 10 : 0) +
+  (a.icon_url ? 5 : 0) + ((a.screenshots||[]).length ? 3 : 0) +
+  (a.status==='coming_soon' ? 2 : 0);
+function chartRow(a, i){
+  return `<div class="row chartrow" onclick="showApp('${a.slug}')">
+    <div class="rank">${i+1}</div>
+    ${iconHtml(a)}
+    <div><h3>${esc(a.name)}</h3>
+      <div class="meta">${esc(catName(a.category_id))} · ${esc(a.developer_name)}</div>
+      <div class="badges"><span class="badge">${statusLabel(a.status)}</span>${a.size_mb?`<span class="badge">${a.size_mb} MB</span>`:''}</div>
+    </div>
+    ${a.status==='approved'&&a.apk_url?`<button class="notify" data-install-btn="${a.slug}" onclick="event.stopPropagation();installApp('${a.slug}')">Install</button>`:`<button class="notify" onclick="event.stopPropagation();toggleWishlist('${a.id}','${esc(a.name)}')">${wishlist.has(a.id)?'Pre-registered ✓':'Pre-register'}</button>`}
+  </div>`;
+}
+function topCharts(pool){
+  const ranked = [...pool].sort((x,y)=>chartScore(y)-chartScore(x) || x.name.localeCompare(y.name)).slice(0,10);
+  if(!ranked.length) return '';
+  return `<div class="section-head"><h2>Top charts</h2></div>
+    <p class="chartnote">Ranked by what is ready to install today. No fake downloads, no paid positions.</p>
+    <div class="rows">${ranked.map(chartRow).join('')}</div>`;
+}
+
 function renderHome(){
   const featuredList = apps.filter(a=>a.is_featured); const featured = featuredList.length ? featuredList : apps.slice(0,1);
   const q = searchText.trim().toLowerCase();
@@ -89,8 +114,16 @@ function renderHome(){
   if(tab==='apps' && gamesCat) pool = apps.filter(a=>a.category_id!==gamesCat.id);
   let list = activeCategory==='all' ? pool : pool.filter(a=>a.category_id===activeCategory);
   if(q) list = list.filter(a => (a.name+' '+(a.developer_name||'')+' '+(a.short_description||'')+' '+catName(a.category_id)).toLowerCase().includes(q));
+  const suggestions = q ? byStatus(apps.filter(a =>
+      (a.name+' '+(a.developer_name||'')).toLowerCase().includes(q))).slice(0,5) : [];
   const head = `
-    <div class="searchbar"><span>⌕</span><input id="searchInput" type="search" placeholder="Search apps" value="${esc(searchText)}" oninput="onSearch(this.value)"></div>
+    <div class="searchwrap">
+    <div class="searchbar"><span>⌕</span><input id="searchInput" type="search" placeholder="Search apps" value="${esc(searchText)}" oninput="onSearch(this.value)" autocomplete="off"></div>
+    ${suggestions.length ? `<div class="suggest">${suggestions.map(a=>`
+      <div class="suggestrow" onclick="showApp('${a.slug}')">${iconHtml(a)}
+        <div><h3>${esc(a.name)}</h3><div class="meta">${esc(catName(a.category_id))} · ${statusLabel(a.status)}</div></div>
+        <span class="suggestarrow">›</span></div>`).join('')}</div>` : ''}
+    </div>
     <div class="chips">
       <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">All</button>
       ${categories.map(c=>`<button class="chip ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${esc(c.name)}</button>`).join('')}
@@ -113,6 +146,7 @@ function renderHome(){
       <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
     ${tab==='games' ? '<h2 style="margin-top:4px">Games</h2>' : tab==='apps' ? '<h2 style="margin-top:4px">Apps</h2>' : ''}
     ${available.length ? `<div class="section-head"><h2>Available now</h2></div><div class="rows">${available.map(appRow).join('')}</div>` : ''}
+    ${topCharts(pool)}
     ${section('Suggested for you', suggested)}
     ${indie.length ? section('Indie Spotlight — small developers first', indie) : (tab==='home' ? `<h2>Indie Spotlight</h2>
     <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>` : '')}
