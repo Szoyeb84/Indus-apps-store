@@ -126,8 +126,13 @@ function renderHome(){
     </div>
     <div class="chips">
       <button class="chip ${activeCategory==='all'?'active':''}" onclick="setCategory('all')">All</button>
+      <button class="chip ${activeCategory==='charts'?'active':''}" onclick="setCategory('charts')">Top charts</button>
       ${categories.map(c=>`<button class="chip ${activeCategory===c.id?'active':''}" onclick="setCategory('${c.id}')">${esc(c.name)}</button>`).join('')}
     </div>`;
+  if(activeCategory==='charts' && !q){
+    view.innerHTML = head + topCharts(pool);
+    return;
+  }
   if(q || activeCategory!=='all'){
     view.innerHTML = head + `
       <h2>${q ? 'Results for “'+esc(searchText.trim())+'”' : esc(catName(activeCategory))}</h2>
@@ -146,7 +151,6 @@ function renderHome(){
       <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
     ${tab==='games' ? '<h2 style="margin-top:4px">Games</h2>' : tab==='apps' ? '<h2 style="margin-top:4px">Apps</h2>' : ''}
     ${available.length ? `<div class="section-head"><h2>Available now</h2></div><div class="rows">${available.map(appRow).join('')}</div>` : ''}
-    ${topCharts(pool)}
     ${section('Suggested for you', suggested)}
     ${indie.length ? section('Indie Spotlight — small developers first', indie) : (tab==='home' ? `<h2>Indie Spotlight</h2>
     <p class="state" style="padding-top:0">New and small developers get a first chance here — no paid ads pushing them down. Developer submissions open soon.</p>` : '')}
