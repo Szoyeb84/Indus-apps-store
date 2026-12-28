@@ -5,7 +5,7 @@ let apps = [], categories = [], session = JSON.parse(localStorage.getItem('indus
 let profile = JSON.parse(localStorage.getItem('indus_profile') || 'null');
 let activeCategory = 'all', tab = 'home', searchText = '', wishlist = new Set();
 
-const COLORS = ['#2f7bff','#ff8a1e','#7c4dff','#00a878','#e5484d','#0ea5b7','#d97706','#4f46e5'];
+const COLORS = ['#1a73e8','#f57c00','#0b57d0','#e8710a']; // INDUS palette only: blue and orange shades
 const colorFor = s => COLORS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function iconHtml(a){
@@ -402,11 +402,11 @@ function setInstallUi(slug, state, pct, doneMB, totalMB){
   document.querySelectorAll('[data-install-btn="'+slug+'"]').forEach(btn=>{
     if(state==='downloading'){
       btn.textContent = pct + '% of ' + (totalMB ? totalMB.toFixed(0) + ' MB' : '…');
-      btn.style.background = 'linear-gradient(90deg,#1a73e8 ' + pct + '%,#d3e3fd ' + pct + '%)';
-      btn.style.color = pct > 55 ? '#fff' : '#0b57d0';
+      btn.style.background = 'linear-gradient(90deg,var(--blue) ' + pct + '%,var(--pill) ' + pct + '%)';
+      btn.style.color = pct > 55 ? '#fff' : 'var(--blue-dark)';
     } else if(state==='installing'){
       btn.textContent = 'Installing…';
-      btn.style.background = '#1a73e8'; btn.style.color = '#fff';
+      btn.style.background = 'var(--blue)'; btn.style.color = '#fff';
     } else {
       btn.textContent = 'Install';
       btn.style.background = ''; btn.style.color = '';
