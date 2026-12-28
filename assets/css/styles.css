@@ -130,10 +130,10 @@ html[data-theme="dark"] .chip.active{color:var(--spot-soft)}
 .suggestrow .appicon{width:48px;height:48px;border-radius:12px;font-size:20px}
 .suggestrow h3{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .suggestarrow{color:var(--muted);font-size:22px}
-.spotcard{flex:0 0 min(92%,560px);scroll-snap-align:start;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.spotcard{flex:0 0 min(100%,640px);scroll-snap-align:start;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
 .spotimg{height:210px;background-size:cover;background-position:center;position:relative}
 .spottag{position:absolute;top:14px;left:14px;background:rgba(255,253,249,.92);color:var(--text);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
 .spotbody{display:flex;gap:14px;align-items:center;padding:18px 20px}
 .spottext{flex:1;min-width:0}
-.spottext h1{font-size:clamp(20px,4vw,28px);margin-bottom:4px}
-.spottext p{color:var(--muted);line-height:1.45}
+.spottext h1{font-size:20px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spottext p{color:var(--muted);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
