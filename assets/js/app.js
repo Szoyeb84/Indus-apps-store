@@ -1,7 +1,7 @@
 // INDUS APPS Store — store UI (home, app detail, request board, library)
 const CFG = window.INDUS_CONFIG;
 const view = document.getElementById('view');
-let apps = [], categories = [], session = JSON.parse(localStorage.getItem('indus_session') || 'null');
+let apps = [], categories = [], spotlights = [], session = JSON.parse(localStorage.getItem('indus_session') || 'null');
 let profile = JSON.parse(localStorage.getItem('indus_profile') || 'null');
 let activeCategory = 'all', tab = 'home', searchText = '', wishlist = new Set();
 
@@ -105,6 +105,24 @@ function topCharts(pool){
     <div class="rows">${ranked.map(chartRow).join('')}</div>`;
 }
 
+
+function spotlightHtml(featured){
+  if(spotlights.length){
+    return `<div class="spotlights">${spotlights.map(sp=>`
+      <section class="spotcard">
+        ${sp.image_url ? `<div class="spotimg" style="background-image:url('${esc(sp.image_url)}')"><span class="spottag">${esc(sp.tag||'Spotlight')}</span></div>` : ''}
+        <div class="spotbody">
+          <div class="spottext"><h1>${esc(sp.title)}</h1>${sp.subtitle?`<p>${esc(sp.subtitle)}</p>`:''}</div>
+          ${sp.app_slug?`<button class="notify" onclick="showApp('${esc(sp.app_slug)}')">${esc(sp.button_text||'View')}</button>`:''}
+        </div>
+      </section>`).join('')}</div>`;
+  }
+  if(!featured.length) return '';
+  return `<div class="spotlights">${featured.map(f=>`<section class="spotlight"><div class="tag">SPOTLIGHT</div>
+    <h1>${esc(f.name)}</h1><p>${esc(f.short_description||'')}</p>
+    <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>`;
+}
+
 function renderHome(){
   const featuredList = apps.filter(a=>a.is_featured); const featured = featuredList.length ? featuredList : apps.slice(0,1);
   const q = searchText.trim().toLowerCase();
@@ -146,9 +164,7 @@ function renderHome(){
     .filter(c=>tab==='home' || (tab==='games' ? c.id===gamesCat?.id : c.id!==gamesCat?.id))
     .map(c=>section(c.name, byStatus(pool.filter(a=>a.category_id===c.id)).slice(0,10), c.id)).join('');
   view.innerHTML = head + `
-    ${tab==='home' && featured.length ? `<div class="spotlights">${featured.map(f=>`<section class="spotlight"><div class="tag">SPOTLIGHT</div>
-      <h1>${esc(f.name)}</h1><p>${esc(f.short_description||'')}</p>
-      <p style="margin-top:14px"><button class="notify" onclick="showApp('${f.slug}')">View app</button></p></section>`).join('')}</div>` : ''}
+    ${tab==='home' ? spotlightHtml(featured) : ''}
     ${tab==='games' ? '<h2 style="margin-top:4px">Games</h2>' : tab==='apps' ? '<h2 style="margin-top:4px">Apps</h2>' : ''}
     ${available.length ? `<div class="section-head"><h2>Available now</h2></div><div class="rows">${available.map(appRow).join('')}</div>` : ''}
     ${section('Suggested for you', suggested)}
