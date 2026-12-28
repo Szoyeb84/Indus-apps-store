@@ -5,7 +5,7 @@ let apps = [], categories = [], session = JSON.parse(localStorage.getItem('indus
 let profile = JSON.parse(localStorage.getItem('indus_profile') || 'null');
 let activeCategory = 'all', tab = 'home', searchText = '', wishlist = new Set();
 
-const COLORS = ['#1a73e8','#f57c00','#0b57d0','#e8710a']; // INDUS palette only: blue and orange shades
+const COLORS = ['#1f6f4a','#c4552d','#175c3c','#a8431f']; // INDUS palette: deep green and terracotta
 const colorFor = s => COLORS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0) % COLORS.length];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function iconHtml(a){
